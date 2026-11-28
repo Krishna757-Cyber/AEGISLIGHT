@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AEGISLIGHT Side Panel</title>
+    <link rel="stylesheet" href="sidepanel.css" />
+  </head>
+  <body>
+    <header class="header">
+      <div class="brand">
+        <span class="badge-dot"></span>
+        <strong>AEGISLIGHT</strong>
+      </div>
+      <span class="pill">LOCAL ONLY · ZERO UPLOAD</span>
+    </header>
+
+    <main class="container">
+      <section class="card">
+        <div class="row-between">
+          <h2>1. Capture Webpage Content</h2>
+          <button id="captureBtn" class="btn btn-primary" type="button">Capture Active Tab</button>
+        </div>
+        <textarea
+          id="inputText"
+          rows="6"
+          placeholder="Select text on any webpage and click Capture Active Tab, or paste text directly..."
+        ></textarea>
+        <div id="sourceMeta" class="meta">Source: Ready</div>
+      </section>
+
+      <section class="card">
+        <div class="row-between">
+          <h2>2. Local Risk DNA</h2>
+          <span id="riskPill" class="risk-pill">Insufficient evidence</span>
+        </div>
+        <div class="score-line">
+          <span>Signal Score:</span>
+          <strong id="riskScore">0 / 100</strong>
+        </div>
+        <ul id="signalList" class="signal-list"></ul>
+      </section>
+
+      <section class="card">
+        <div class="row-between">
+          <h2>3. Airlock Redacted Preview</h2>
+          <span id="piiCount" class="mono-note">0 PII stripped</span>
+        </div>
+        <pre id="redactedPreview" class="redacted-box"></pre>
+        <label class="url-label">
+          AEGISLIGHT Web App URL
+          <input id="webAppUrl" type="url" value="http://localhost:5173" />
+        </label>
+        <button id="openWebBtn" class="btn btn-secondary" type="button">
+          Transfer Redacted Payload to Web Airlock
+        </button>
+      </section>
+    </main>
+
+    <script type="module" src="sidepanel.js"></script>
+  </body>
+</html>

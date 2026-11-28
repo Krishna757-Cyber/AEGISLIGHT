@@ -1,0 +1,112 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Strict Privacy Boundary: Reject any document attempting to persist raw text or PII token maps
+    function containsForbiddenPrivacyFields(data) {
+      return data.keys().hasAny([
+        'rawText',
+        'originalText',
+        'rawDocument',
+        'rawContent',
+        'unredactedText',
+        'tokenMap',
+        'tokenMappings',
+        'piiMap',
+        'piiMappings',
+        'originalIdentifiers'
+      ]);
+    }
+
+    function isValidCapsule(data) {
+      return !containsForbiddenPrivacyFields(data)
+        && data.keys().hasAll(['id', 'ownerUid', 'title', 'documentType', 'riskLevel', 'createdAt'])
+        && data.ownerUid is string
+        && data.ownerUid == request.auth.uid
+        && data.title is string
+        && data.title.size() > 0
+        && data.title.size() <= 240
+        && data.documentType is string
+        && data.riskLevel in ['low_concern', 'needs_review', 'high_concern', 'insufficient_evidence']
+        && (!('redactedSummary' in data) || (data.redactedSummary is string && data.redactedSummary.size() <= 12000));
+    }
+
+    function isValidHandoverCreate(data) {
+      return !containsForbiddenPrivacyFields(data)
+        && data.keys().hasAll(['id', 'capsuleId', 'senderUid', 'recipientLabel', 'status', 'sharedFields', 'timeline', 'createdAt'])
+        && data.senderUid is string
+        && data.senderUid == request.auth.uid
+        && data.status in ['created', 'shared']
+        && data.recipientLabel is string
+        && data.recipientLabel.size() > 0
+        && data.recipientLabel.size() <= 160
+        && data.sharedFields is map
+        && data.timeline is list;
+    }
+
+    function isHandoverParticipant(resData) {
+      return isAuthenticated() && (
+        resData.senderUid == request.auth.uid ||
+        ('recipientUid' in resData && resData.recipientUid == request.auth.uid) ||
+        ('shareCode' in resData && resData.allowClaimByAuthenticatedUser == true)
+      );
+    }
+
+    // Decision Capsules: strictly owned by creator; never stores raw text or token mappings
+    match /capsules/{capsuleId} {
+      allow read: if isAuthenticated() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isAuthenticated() && isValidCapsule(request.resource.data);
+      allow update: if isAuthenticated()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && isValidCapsule(request.resource.data);
+      allow delete: if isAuthenticated() && resource.data.ownerUid == request.auth.uid;
+    }
+
+    // Relay Handovers: explicit sender/recipient access controls and privacy field prohibition
+    match /handovers/{handoverId} {
+      allow read: if isAuthenticated() && (
+        resource.data.senderUid == request.auth.uid ||
+        ('recipientUid' in resource.data && resource.data.recipientUid == request.auth.uid) ||
+        resource.data.allowClaimByAuthenticatedUser == true
+      );
+      allow create: if isAuthenticated() && isValidHandoverCreate(request.resource.data);
+      allow update: if isHandoverParticipant(resource.data)
+        && !containsForbiddenPrivacyFields(request.resource.data)
+        && request.resource.data.senderUid == resource.data.senderUid
+        && request.resource.data.capsuleId == resource.data.capsuleId
+        && request.resource.data.status in [
+          'created',
+          'shared',
+          'viewed',
+          'accepted',
+          'clarification_requested',
+          'in_progress',
+          'returned',
+          'completed'
+        ];
+      allow delete: if isAuthenticated() && resource.data.senderUid == request.auth.uid;
+    }
+
+    // Aggregated Privacy Ledger metadata (counts and inferenceSource only, zero raw payloads)
+    match /privacyLedgers/{uid}/events/{eventId} {
+      allow read: if isAuthenticated() && request.auth.uid == uid;
+      allow create: if isAuthenticated()
+        && request.auth.uid == uid
+        && !containsForbiddenPrivacyFields(request.resource.data)
+        && request.resource.data.keys().hasAll(['id', 'timestamp', 'operation', 'inferenceSource'])
+        && request.resource.data.inferenceSource in ['ON_DEVICE', 'IN_CLOUD', 'UNAVAILABLE', 'PROCESSING_ERROR', 'LOCAL_DETERMINISTIC'];
+      allow update, delete: if false;
+    }
+
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="aegisGrad" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#36D9FF" />
+      <stop offset="55%" stop-color="#78BFFF" />
+      <stop offset="100%" stop-color="#8C7CFF" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#080B12" />
+  <path
+    d="M32 8L52 16.5V30.5C52 43.2 43.5 52.8 32 57C20.5 52.8 12 43.2 12 30.5V16.5L32 8Z"
+    stroke="url(#aegisGrad)"
+    stroke-width="3"
+    fill="rgba(54,217,255,0.08)"
+  />
+  <path
+    d="M32 16L44 21.5V30.5C44 39.2 38.7 45.9 32 49C25.3 45.9 20 39.2 20 30.5V21.5L32 16Z"
+    stroke="#36D9FF"
+    stroke-width="1.6"
+    stroke-opacity="0.7"
+  />
+  <circle cx="32" cy="31" r="5.5" fill="url(#aegisGrad)" />
+</svg>
